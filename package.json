@@ -1,0 +1,42 @@
+{
+  "name": "tmp-62095a8705c5243e",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "date-fns": "^4.4.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@prisma/client": "^5.22.0",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "jsdom": "^31.0.1",
+    "prisma": "^5.22.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
