@@ -2,36 +2,54 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 
 let genAI: GoogleGenerativeAI | null = null;
 
+export class MissingApiKeyError extends Error {
+  constructor() {
+    super('GEMINI_API_KEY is not set');
+    this.name = 'MissingApiKeyError';
+  }
+}
+
+export function isGeminiConfigured(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY);
+}
+
 export function getGeminiClient() {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error('GEMINI_API_KEY is not set');
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) {
+    throw new MissingApiKeyError();
   }
-  
+
   if (!genAI) {
-    genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+    genAI = new GoogleGenerativeAI(key);
   }
-  
+
   return genAI;
 }
 
-export async function transcribeAudio(audioData: string): Promise<string> {
+const PROMPT =
+  'Transcribe this audio exactly as spoken. The speaker may mix Hindi and English (Hinglish). ' +
+  'Write Hindi words in Devanagari script and English words in Latin script. ' +
+  'Return only the transcript text, with no preface, quotes or commentary. ' +
+  'If there is no speech, return an empty string.';
+
+export async function transcribeAudio(
+  audioData: string,
+  mimeType = 'audio/wav'
+): Promise<string> {
+  const client = getGeminiClient();
+  const model = client.getGenerativeModel({
+    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  });
+
   try {
-    const genAI = getGeminiClient();
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-
     const result = await model.generateContent([
-      {
-        inlineData: {
-          mimeType: 'audio/wav',
-          data: audioData,
-        },
-      },
-      'Transcribe this audio. If it contains a mixture of Hindi and English (Hinglish), preserve both languages in the transcription.',
+      { inlineData: { mimeType, data: audioData } },
+      PROMPT,
     ]);
-
-    return result.response.text();
+    return result.response.text().trim();
   } catch (error) {
     console.error('Error transcribing audio:', error);
-    throw new Error('Failed to transcribe audio');
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Gemini transcription failed: ${detail}`);
   }
 }

@@ -8,7 +8,11 @@ import AddTranscriptionForm from '@/components/AddTranscriptionForm';
 export default function Home() {
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const handleTranscriptionComplete = async (text: string, duration: number) => {
+  const handleTranscriptionComplete = async (
+    text: string,
+    duration: number,
+    language: string
+  ): Promise<boolean> => {
     try {
       const response = await fetch('/api/transcriptions', {
         method: 'POST',
@@ -18,16 +22,17 @@ export default function Home() {
         body: JSON.stringify({
           text,
           duration,
-          language: 'Mixed (Hinglish supported)',
+          language,
         }),
       });
 
       if (!response.ok) throw new Error('Failed to save transcription');
-      
+
       setRefreshKey(prev => prev + 1);
+      return true;
     } catch (err) {
       console.error('Error saving transcription:', err);
-      alert('Transcription completed but failed to save to database');
+      return false;
     }
   };
 
