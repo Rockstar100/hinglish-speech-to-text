@@ -1,6 +1,6 @@
 # Speech to Text Transcription App
 
-A real-time, multilingual speech-to-text web application with support for Hinglish (mixed Hindi and English) transcription. Built as a take-home assignment for Procurev's Full Stack Generative AI Engineer role.
+A real-time, multilingual speech-to-text web application with support for Hinglish (mixed Hindi and English) transcription. Built as a take-home assignment for Procucev's Full Stack Generative AI Engineer role.
 
 ## 🌟 Features
 
@@ -306,28 +306,11 @@ This project is built as a take-home assignment and is provided as-is for evalua
 
 ---
 
-## 📦 Publishing to GitHub
+## 🔗 Links
 
-Since this is currently an Origin repository draft, to publish it to GitHub:
-
-1. **Publish the Origin repo** (if needed):
-   ```bash
-   # This step is handled by the agent or manually in Origin settings
-   ```
-
-2. **Create a GitHub repository**:
-   - Go to https://github.com/new
-   - Create a new repository (e.g., `speech-to-text-hinglish`)
-   - Don't initialize with README (we already have one)
-
-3. **Push to GitHub**:
-   ```bash
-   git remote add github https://github.com/yourusername/speech-to-text-hinglish.git
-   git push -u github main
-   ```
-
-Alternatively, ask the agent/admin to migrate this Origin repository to GitHub.
+- **Repository:** https://github.com/Rockstar100/hinglish-speech-to-text
+- **Live app:** https://hinglish-speech-to-text.vercel.app
 
 ---
 
-**Built with ❤️ for Procurev's Full Stack Generative AI Engineer Role**
+**Built with ❤️ for Procucev's Full Stack Generative AI Engineer Role**

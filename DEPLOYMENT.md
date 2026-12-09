@@ -17,21 +17,7 @@ Vercel is the easiest way to deploy Next.js applications.
 
 ### Step 1: Prepare Your Repository
 
-The code is currently in an Origin repository. To deploy on Vercel and meet the GitHub requirement:
-
-**Option A: Push to GitHub**
-1. Create a new repository on GitHub: https://github.com/new
-2. Name it something like `speech-to-text-hinglish`
-3. Don't initialize with README (we already have one)
-4. Add GitHub as a remote:
-   ```bash
-   git remote add github https://github.com/YOUR_USERNAME/speech-to-text-hinglish.git
-   git push -u github main
-   ```
-
-**Option B: Import from Origin**
-1. If your Origin repository is public, you can import it directly in Vercel
-2. Use the Origin repository URL: `https://origin.cursor.com/git/parveen27/tmp-62095a8705c5243e.git`
+Fork or clone the repository: https://github.com/Rockstar100/hinglish-speech-to-text
 
 ### Step 2: Set Up PostgreSQL Database
 
@@ -58,7 +44,7 @@ We recommend **Neon** for its generous free tier and serverless architecture:
 
 2. **Import Your Project**:
    - Click "New Project"
-   - Import your GitHub repository (or paste Origin URL)
+   - Import your GitHub repository
    - Vercel auto-detects Next.js
 
 3. **Configure Environment Variables**:
