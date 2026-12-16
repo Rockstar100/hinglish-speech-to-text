@@ -1,14 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { requireUser } from '@/lib/session';
+
+function isMissingRecord(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
+}
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await requireUser(request);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
-    const transcription = await prisma.transcription.findUnique({
-      where: { id },
+    const transcription = await prisma.transcription.findFirst({
+      where: { id, userId: user.id },
     });
 
     if (!transcription) {
@@ -32,6 +43,11 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await requireUser(request);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
     const body = await request.json();
@@ -41,6 +57,16 @@ export async function PUT(
       return NextResponse.json(
         { error: 'Text is required' },
         { status: 400 }
+      );
+    }
+
+    const owned = await prisma.transcription.findFirst({
+      where: { id, userId: user.id },
+    });
+    if (!owned) {
+      return NextResponse.json(
+        { error: 'Transcription not found' },
+        { status: 404 }
       );
     }
 
@@ -54,8 +80,8 @@ export async function PUT(
     });
 
     return NextResponse.json(transcription);
-  } catch (error: any) {
-    if (error.code === 'P2025') {
+  } catch (error) {
+    if (isMissingRecord(error)) {
       return NextResponse.json(
         { error: 'Transcription not found' },
         { status: 404 }
@@ -73,15 +99,30 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const user = await requireUser(request);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
+    const owned = await prisma.transcription.findFirst({
+      where: { id, userId: user.id },
+    });
+    if (!owned) {
+      return NextResponse.json(
+        { error: 'Transcription not found' },
+        { status: 404 }
+      );
+    }
+
     await prisma.transcription.delete({
       where: { id },
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    if (error.code === 'P2025') {
+  } catch (error) {
+    if (isMissingRecord(error)) {
       return NextResponse.json(
         { error: 'Transcription not found' },
         { status: 404 }

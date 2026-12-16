@@ -1,6 +1,14 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET, POST } from '@/app/api/transcribe/route';
+
+vi.mock('@/lib/session', () => ({
+  requireUser: vi.fn(async () => ({
+    id: 'user-1',
+    email: 'ada@example.com',
+    name: 'Ada',
+  })),
+}));
 
 describe('/api/transcribe without GEMINI_API_KEY', () => {
   const original = process.env.GEMINI_API_KEY;
@@ -11,7 +19,7 @@ describe('/api/transcribe without GEMINI_API_KEY', () => {
 
   it('reports geminiEnabled=false', async () => {
     delete process.env.GEMINI_API_KEY;
-    const res = await GET();
+    const res = await GET(new NextRequest('http://localhost/api/transcribe'));
     expect(await res.json()).toEqual({ geminiEnabled: false });
   });
 
@@ -30,7 +38,7 @@ describe('/api/transcribe without GEMINI_API_KEY', () => {
 
   it('reports geminiEnabled=true when a key is set', async () => {
     process.env.GEMINI_API_KEY = 'test-key';
-    const res = await GET();
+    const res = await GET(new NextRequest('http://localhost/api/transcribe'));
     expect(await res.json()).toEqual({ geminiEnabled: true });
   });
 });

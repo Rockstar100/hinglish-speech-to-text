@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
+import { isUnauthorized } from '@/lib/is-unauthorized';
 
 interface Transcription {
   id: string;
@@ -23,12 +25,9 @@ export default function TranscriptionList({ refresh }: TranscriptionListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
-  useEffect(() => {
-    fetchTranscriptions();
-  }, [refresh, search]);
-
-  const fetchTranscriptions = async () => {
+  const fetchTranscriptions = useCallback(async () => {
     try {
       setLoading(true);
       const url = search
@@ -36,6 +35,10 @@ export default function TranscriptionList({ refresh }: TranscriptionListProps) {
         : '/api/transcriptions';
       
       const response = await fetch(url);
+      if (isUnauthorized(response)) {
+        router.push('/sign-in');
+        return;
+      }
       if (!response.ok) throw new Error('Failed to fetch transcriptions');
       
       const data = await response.json();
@@ -47,7 +50,13 @@ export default function TranscriptionList({ refresh }: TranscriptionListProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router, search]);
+
+  useEffect(() => {
+    // The request updates loading and list state after the network response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading flag is set when a fetch starts
+    fetchTranscriptions();
+  }, [fetchTranscriptions, refresh]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this transcription?')) return;
@@ -57,6 +66,10 @@ export default function TranscriptionList({ refresh }: TranscriptionListProps) {
         method: 'DELETE',
       });
 
+      if (isUnauthorized(response)) {
+        router.push('/sign-in');
+        return;
+      }
       if (!response.ok) throw new Error('Failed to delete transcription');
       
       setTranscriptions(transcriptions.filter(t => t.id !== id));
@@ -81,6 +94,10 @@ export default function TranscriptionList({ refresh }: TranscriptionListProps) {
         body: JSON.stringify({ text: editText }),
       });
 
+      if (isUnauthorized(response)) {
+        router.push('/sign-in');
+        return;
+      }
       if (!response.ok) throw new Error('Failed to update transcription');
       
       const updated = await response.json();

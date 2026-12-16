@@ -1,12 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isGeminiConfigured, transcribeAudio } from '@/lib/gemini';
+import { requireUser } from '@/lib/session';
 
 // Lets the browser know whether the server-side Gemini fallback is available.
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const user = await requireUser(request);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   return NextResponse.json({ geminiEnabled: isGeminiConfigured() });
 }
 
 export async function POST(request: NextRequest) {
+  const user = await requireUser(request);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   if (!isGeminiConfigured()) {
     return NextResponse.json(
       {

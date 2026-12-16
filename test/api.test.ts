@@ -7,7 +7,7 @@ vi.mock('@/lib/prisma', () => ({
   prisma: {
     transcription: {
       findMany: vi.fn(),
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -15,11 +15,23 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
+vi.mock('@/lib/session', () => ({
+  requireUser: vi.fn(async () => ({
+    id: 'user-1',
+    email: 'ada@example.com',
+    name: 'Ada',
+  })),
+}));
+
 const { prisma } = await import('@/lib/prisma');
+const { requireUser } = await import('@/lib/session');
+
+const user = { id: 'user-1', email: 'ada@example.com', name: 'Ada' };
 
 describe('Transcriptions API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(requireUser).mockResolvedValue(user);
   });
 
   describe('GET /api/transcriptions', () => {
@@ -33,6 +45,7 @@ describe('Transcriptions API', () => {
           duration: 2.5,
           createdAt: now,
           updatedAt: now,
+          userId: 'user-1',
         },
       ];
 
@@ -50,7 +63,7 @@ describe('Transcriptions API', () => {
         duration: 2.5,
       });
       expect(prisma.transcription.findMany).toHaveBeenCalledWith({
-        where: undefined,
+        where: { userId: 'user-1' },
         orderBy: { createdAt: 'desc' },
       });
     });
@@ -65,6 +78,7 @@ describe('Transcriptions API', () => {
           duration: 2.5,
           createdAt: now,
           updatedAt: now,
+          userId: 'user-1',
         },
       ];
 
@@ -83,6 +97,7 @@ describe('Transcriptions API', () => {
       });
       expect(prisma.transcription.findMany).toHaveBeenCalledWith({
         where: {
+          userId: 'user-1',
           text: {
             contains: 'hello',
             mode: 'insensitive',
@@ -103,6 +118,7 @@ describe('Transcriptions API', () => {
         duration: 3.0,
         createdAt: now,
         updatedAt: now,
+        userId: 'user-1',
       };
 
       vi.mocked(prisma.transcription.create).mockResolvedValue(newTranscription);
@@ -131,6 +147,7 @@ describe('Transcriptions API', () => {
           text: 'Test transcription',
           language: 'English',
           duration: 3.0,
+          userId: 'user-1',
         },
       });
     });
@@ -147,6 +164,13 @@ describe('Transcriptions API', () => {
       expect(response.status).toBe(400);
       expect(data.error).toBe('Text is required');
     });
+
+    it('returns 401 when there is no session', async () => {
+      vi.mocked(requireUser).mockResolvedValueOnce(null);
+      const request = new NextRequest('http://localhost:3000/api/transcriptions');
+      const response = await GET(request);
+      expect(response.status).toBe(401);
+    });
   });
 
   describe('GET /api/transcriptions/[id]', () => {
@@ -159,9 +183,10 @@ describe('Transcriptions API', () => {
         duration: 2.0,
         createdAt: now,
         updatedAt: now,
+        userId: 'user-1',
       };
 
-      vi.mocked(prisma.transcription.findUnique).mockResolvedValue(mockTranscription);
+      vi.mocked(prisma.transcription.findFirst).mockResolvedValue(mockTranscription);
 
       const request = new NextRequest('http://localhost:3000/api/transcriptions/1');
       const params = Promise.resolve({ id: '1' });
@@ -178,7 +203,7 @@ describe('Transcriptions API', () => {
     });
 
     it('should return 404 if transcription not found', async () => {
-      vi.mocked(prisma.transcription.findUnique).mockResolvedValue(null);
+      vi.mocked(prisma.transcription.findFirst).mockResolvedValue(null);
 
       const request = new NextRequest('http://localhost:3000/api/transcriptions/999');
       const params = Promise.resolve({ id: '999' });
@@ -200,8 +225,10 @@ describe('Transcriptions API', () => {
         duration: 2.0,
         createdAt: now,
         updatedAt: now,
+        userId: 'user-1',
       };
 
+      vi.mocked(prisma.transcription.findFirst).mockResolvedValue(updatedTranscription);
       vi.mocked(prisma.transcription.update).mockResolvedValue(updatedTranscription);
 
       const request = new NextRequest('http://localhost:3000/api/transcriptions/1', {
@@ -239,14 +266,17 @@ describe('Transcriptions API', () => {
 
   describe('DELETE /api/transcriptions/[id]', () => {
     it('should delete a transcription', async () => {
-      vi.mocked(prisma.transcription.delete).mockResolvedValue({
+      const existing = {
         id: '1',
         text: 'Test',
         language: null,
         duration: null,
         createdAt: new Date(),
         updatedAt: new Date(),
-      });
+        userId: 'user-1',
+      };
+      vi.mocked(prisma.transcription.findFirst).mockResolvedValue(existing);
+      vi.mocked(prisma.transcription.delete).mockResolvedValue(existing);
 
       const request = new NextRequest('http://localhost:3000/api/transcriptions/1', {
         method: 'DELETE',

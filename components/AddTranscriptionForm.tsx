@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { isUnauthorized } from '@/lib/is-unauthorized';
 
 interface AddTranscriptionFormProps {
   onAdd: () => void;
@@ -11,6 +13,7 @@ export default function AddTranscriptionForm({ onAdd }: AddTranscriptionFormProp
   const [language, setLanguage] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,6 +32,10 @@ export default function AddTranscriptionForm({ onAdd }: AddTranscriptionFormProp
         }),
       });
 
+      if (isUnauthorized(response)) {
+        router.push('/sign-in');
+        return;
+      }
       if (!response.ok) throw new Error('Failed to create transcription');
 
       setText('');

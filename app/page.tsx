@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import VoiceRecorder from '@/components/VoiceRecorder';
 import TranscriptionList from '@/components/TranscriptionList';
 import AddTranscriptionForm from '@/components/AddTranscriptionForm';
+import AccountBar from '@/components/AccountBar';
+import { isUnauthorized } from '@/lib/is-unauthorized';
 
 export default function Home() {
   const [refreshKey, setRefreshKey] = useState(0);
+  const router = useRouter();
 
   const handleTranscriptionComplete = async (
     text: string,
@@ -26,6 +30,10 @@ export default function Home() {
         }),
       });
 
+      if (isUnauthorized(response)) {
+        router.push('/sign-in');
+        return false;
+      }
       if (!response.ok) throw new Error('Failed to save transcription');
 
       setRefreshKey(prev => prev + 1);
@@ -50,6 +58,7 @@ export default function Home() {
           <p className="text-gray-600">
             Real-time multilingual transcription with Hinglish support
           </p>
+          <AccountBar />
         </header>
 
         <div className="max-w-6xl mx-auto space-y-6">
